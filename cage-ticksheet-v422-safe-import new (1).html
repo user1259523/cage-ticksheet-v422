@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Cage Repairs — Ticksheet (v4.2.2 safe import)</title>
+  <style>
+:root{--bg:#0a0a0a;--surface:#111111;--panel:#0a0a0a;--text:#ffffff;--primary:#f97316;--row:#111111;--row-alt:#171717;--row-border:#262626;--red:#b91c1c;--red2:#ef4444}
+*{box-sizing:border-box}html,body{height:100%}
+body{margin:0;font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:var(--text);font-weight:800;background:linear-gradient(180deg,var(--bg),#121212)}
+.appbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:12px 16px;background:#0d0d0dcc;backdrop-filter:blur(8px);border-bottom:1px solid var(--row-border)}
+.brand{display:flex;align-items:center;gap:10px}.logo{width:44px;height:44px;display:grid;place-items:center;background:var(--primary);border-radius:10px;color:#000;font-weight:900}
+.titles h1{font-size:18px;margin:0;color:#fff;font-weight:900}.subtitle{font-size:12px;color:#fff;font-weight:800}
+.toolbar{margin-left:auto;display:flex;gap:8px;align-items:center}.sep{width:1px;height:28px;background:var(--row-border)}
+.btn{border:none;border-radius:10px;padding:8px 12px;cursor:pointer;color:#fff;background:var(--primary);font-weight:900}
+.btn.ghost{background:#000;border:1px solid var(--row-border)}.btn.small{padding:4px 8px}.btn.red{background:var(--red2)}
+.panel{margin:12px auto;max-width:1200px;background:var(--panel);border:1px solid var(--row-border);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.meta{display:flex;gap:12px;flex-wrap:wrap;padding:12px}.field{display:flex;flex-direction:column;gap:6px}.field.grow{flex:1}
+.field label{font-size:12px;color:#fff}.field input,.field textarea{padding:10px 12px;border:1px solid var(--row-border);border-radius:10px;background:#0f0f0f;color:#fff;font-weight:800;min-width:220px}
+.field textarea{min-height:110px;width:100%;resize:vertical}
+.progress{padding:12px;display:flex;align-items:center;gap:16px}.progressbar{flex:1;height:14px;background:#0f0f0f;border:1px solid var(--row-border);border-radius:999px;overflow:hidden}
+.progressbar .bar{height:100%;width:0;background:linear-gradient(90deg,var(--primary),#ffb86b)}
+.pill{background:#0f0f0f;border:1px solid var(--row-border);border-radius:999px;padding:4px 10px;font-size:12px}
+.tablepanel{padding:8px}.tabletools{max-width:1200px;margin:0 auto 6px;display:flex;align-items:center;gap:12px;color:#fff}
+.tips{color:#fff;font-size:13px}
+.tablewrap{max-width:1200px;margin:0 auto;border:1px solid var(--row-border);border-radius:14px;overflow:auto;background:var(--surface)}
+#cageTable{width:100%;border-collapse:separate;border-spacing:0}
+#cageTable thead th{position:sticky;top:0;background:#141414;border-bottom:1px solid var(--row-border);text-align:left;padding:10px;font-weight:900;color:#fff}
+#cageTable thead th.c-center{text-align:center}
+#cageTable tbody td{background:var(--row);border-bottom:1px solid var(--row-border);padding:10px;vertical-align:top;color:#fff;font-weight:800}
+#cageTable tbody tr:nth-child(even) td{background:var(--row-alt)}
+.c-sticky{position:sticky;left:0;background:inherit;z-index:1}
+#cageTable tbody tr.repaired td{background:#2b180a !important}
+#cageTable tbody tr.not-repaired td{background:#3a0f0f !important}
+.stack .btn{display:block;margin:0 0 6px 0}.stack .btn:last-child{margin-bottom:0}
+#snackbar{position:fixed;left:50%;bottom:80px;transform:translateX(-50%);background:#000;color:#fff;padding:10px 14px;border-radius:10px;border:1px solid var(--row-border);box-shadow:0 8px 30px rgba(0,0,0,.3);opacity:0;pointer-events:none;transition:opacity .2s}
+#snackbar.show{opacity:1}
+.bottombar{position:sticky;bottom:0;z-index:10;background:#0d0d0dcc;backdrop-filter:blur(8px);border-top:1px solid var(--row-border);display:flex;justify-content:space-between;align-items:center;padding:8px 16px;color:#fff}
+.debug .pre{background:#0f0f0f;color:#fff;border:1px solid var(--row-border);border-radius:10px;padding:10px;max-height:220px;overflow:auto}
+
+  </style>
+</head>
+<body>
+  <header class="appbar">
+    <div class="brand">
+      <div class="logo" title="Logo">7E7</div>
+      <div class="titles">
+        <h1>Cage Repairs</h1>
+        <div class="subtitle">Completion Ticksheet — Safe Import</div>
+      </div>
+    </div>
+    <div class="toolbar" role="toolbar" aria-label="Main actions">
+      <input id="importCsv" type="file" accept=".csv,.txt" />
+      <button id="exportCsv" class="btn">📤 Export</button>
+      <button id="printBtn" class="btn">🖨️ Print</button>
+      <div class="sep"></div>
+      <button id="clearAll" class="btn ghost">↩️ Clear (set all to not repaired)</button>
+      <div class="sep"></div>
+      <button id="densityBtn" class="btn ghost" title="Toggle density">↕️ Density</button>
+      <div class="sep"></div>
+      <button id="debugBtn" class="btn ghost" title="Show import debug">🧪 Debug</button>
+      <button id="loadSample" class="btn ghost" title="Load sample">🧾 Load sample</button>
+    </div>
+  </header>
+
+  <section class="panel meta">
+    <div class="field"><label for="operator">Operator</label><input id="operator" type="text" value="" placeholder="Enter operator" /></div>
+    <div class="field"><label for="jobId">Job / Session ID</label><input id="jobId" type="text" placeholder="e.g., Repairs-2025-11-16" /></div>
+    <div class="field"><label for="dateTime">Date/Time</label><input id="dateTime" type="datetime-local" /></div>
+    <div class="field"><label for="location">Location</label><input id="location" type="text" placeholder="e.g., Hounslow" /></div>
+    <div class="field grow"><label for="quickFilter">Quick find (highlights only)</label><input id="quickFilter" type="search" placeholder="Type to highlight…  (Ctrl+/)" /></div>
+  </section>
+
+  <section class="panel meta">
+    <div class="field grow">
+      <label for="importPaste">Or paste CSV here (header row required; we'll auto-detect)</label>
+      <textarea id="importPaste" placeholder="cage_no,status,fault,completed,repair_carried_out
+1234,DAM,Door...,TRUE,Replaced ..."></textarea>
+    </div>
+    <div class="field">
+      <label>&nbsp;</label>
+      <button id="importPasteBtn" class="btn">📥 Import from paste</button>
+    </div>
+  </section>
+
+  <section class="panel progress">
+    <div class="progressbar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><div class="bar" id="bar"></div></div>
+    <div class="pill" id="countPill">0 / 0 repaired</div>
+    <div class="pill" id="totalPill">0 cages</div>
+    <div class="pill" id="filteredPill" hidden>Showing all</div>
+  </section>
+
+  <main class="panel tablepanel">
+    <div class="tabletools">
+      <div class="tips">Use the file picker (or paste area) to import CSV. Drag & drop is disabled by design.</div>
+    </div>
+    <div class="tablewrap" id="tableWrap">
+      <table id="cageTable" class="density-comfortable">
+        <thead>
+          <tr>
+            <th class="c-sticky">Cage No</th>
+            <th>Status</th>
+            <th>Fault</th>
+            <th style="width:140px;">Repair</th>
+            <th class="c-center">Complete</th>
+            <th>Repair carried out</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </main>
+
+  <section id="debugPanel" class="panel debug" hidden>
+    <div class="debug-header" style="display:flex;justify-content:space-between;align-items:center;padding:10px;color:#fff">
+      <strong>Import debug</strong>
+      <div class="debug-right">
+        <button id="copyDebug" class="btn ghost small">📋 Copy</button>
+        <button id="hideDebug" class="btn ghost small">✖ Close</button>
+      </div>
+    </div>
+    <div class="debug-body" style="padding:10px;color:#fff">
+      <div><strong>Detected delimiter:</strong> <span id="dbgDelim">-</span></div>
+      <div><strong>Detected headers:</strong> <code id="dbgHeaders">-</code></div>
+      <div><strong>Mapped indexes:</strong> <code id="dbgMap">-</code></div>
+      <pre id="dbgPreview" class="pre">No preview yet</pre>
+    </div>
+  </section>
+
+  <div id="snackbar" role="status" aria-live="polite"></div>
+
+  <footer class="bottombar">
+    <div class="left">
+      <button id="scrollTop" class="btn ghost">⬆️ Top</button>
+      <button id="scrollBottom" class="btn ghost">⬇️ Bottom</button>
+    </div>
+    <div class="right">All text is bold & white • Palette: red / orange / black</div>
+  </footer>
+
+  <script>
+(function(){
+  const LS_KEY='cage-v422-safe';
+  const $=sel=>document.querySelector(sel);
+
+  // Elements
+  const tbody=$('#tbody');
+  const table=$('#cageTable');
+  const bar=$('#bar');
+  const countPill=$('#countPill');
+  const totalPill=$('#totalPill');
+  const filteredPill=$('#filteredPill');
+
+  const operatorEl=$('#operator');
+  const jobIdEl=$('#jobId');
+  const dateTimeEl=$('#dateTime');
+  const locationEl=$('#location');
+  const quickFilterEl=$('#quickFilter');
+
+  const importCsvEl=$('#importCsv');
+  const importPasteArea=$('#importPaste');
+  const importPasteBtn=$('#importPasteBtn');
+  const exportCsvBtn=$('#exportCsv');
+  const printBtn=$('#printBtn');
+  const clearAllBtn=$('#clearAll');
+  const densityBtn=$('#densityBtn');
+  const scrollTopBtn=$('#scrollTop');
+  const scrollBottomBtn=$('#scrollBottom');
+
+  const debugBtn=$('#debugBtn');
+  const dbgPanel=$('#debugPanel');
+  const dbgDelim=$('#dbgDelim');
+  const dbgHeaders=$('#dbgHeaders');
+  const dbgMap=$('#dbgMap');
+  const dbgPreview=$('#dbgPreview');
+  const hideDebug=$('#hideDebug');
+  const copyDebugBtn=$('#copyDebug');
+  const loadSampleBtn=$('#loadSample');
+
+  // State
+  let state={ ui:{density:'comfortable'}, meta:{operator:'', jobId:'', dateTime:toLocalDatetimeStr(new Date()), location:''}, items:[], completion:{} };
+  load(); applyDensity(); renderAll(); bind();
+
+  function bind(){
+    [['input',operatorEl,'operator'],['input',jobIdEl,'jobId'],['input',dateTimeEl,'dateTime'],['input',locationEl,'location']].forEach(([evt,el,key])=> el?.addEventListener(evt,()=>{ state.meta[key]=el.value; save(); }));
+
+    importCsvEl?.addEventListener('change', e=> importFromFileList(e.target.files));
+    importPasteBtn?.addEventListener('click', ()=>{ const txt=(importPasteArea?.value||'').trim(); if(!txt){ snackbar('Nothing to import from paste'); return; } importString(txt,{replace:false}); });
+
+    exportCsvBtn?.addEventListener('click', exportCsv);
+    printBtn?.addEventListener('click', ()=>window.print());
+
+    clearAllBtn?.addEventListener('click', ()=>{ for(const it of state.items) entry(idOf(it)).done=false; save(); renderAll(); });
+
+    densityBtn?.addEventListener('click', ()=>{ state.ui.density = state.ui.density==='comfortable'?'compact':'comfortable'; applyDensity(); save(); });
+
+    quickFilterEl?.addEventListener('input', highlightMatches);
+    document.addEventListener('keydown', (e)=>{ if(e.ctrlKey&&e.key==='/'){ e.preventDefault(); quickFilterEl?.focus(); quickFilterEl?.select(); } if(e.code==='Space' && document.activeElement?.dataset?.toggle){ e.preventDefault(); document.activeElement.click(); } });
+
+    scrollTopBtn?.addEventListener('click', ()=> document.querySelector('#tableWrap')?.scrollTo({top:0,behavior:'smooth'}));
+    scrollBottomBtn?.addEventListener('click', ()=> { const wrap=document.querySelector('#tableWrap'); wrap?.scrollTo({top:wrap.scrollHeight,behavior:'smooth'}); });
+
+    debugBtn?.addEventListener('click', ()=> dbgPanel.hidden=false);
+    hideDebug?.addEventListener('click', ()=> dbgPanel.hidden=true);
+    copyDebugBtn?.addEventListener('click', copyDebug);
+
+    loadSampleBtn?.addEventListener('click', ()=>{
+      const sample='cage_no,status,fault,completed,repair_carried_out\n43,DAM,Damaged,,\n316,DAM,Door Barcode U/S,,\n379,DAM,Damaged,,';
+      importString(sample,{replace:false});
+    });
+  }
+
+  function renderAll(){
+    operatorEl&&(operatorEl.value=state.meta.operator); jobIdEl&&(jobIdEl.value=state.meta.jobId); dateTimeEl&&(dateTimeEl.value=state.meta.dateTime); locationEl&&(locationEl.value=state.meta.location);
+    tbody.innerHTML='';
+    for(const it of state.items){
+      const id = idOf(it);
+      const done = !!(state.completion[id]?.done);
+      const tr = document.createElement('tr'); tr.dataset.id = id; tr.classList.toggle('repaired', done); tr.classList.toggle('not-repaired', !done);
+
+      const tdNo = td(); tdNo.textContent = it.cage_no; tdNo.classList.add('c-sticky'); tdNo.style.fontWeight='900';
+      const tdStatus = td(); tdStatus.textContent = it.status||'';
+      const tdFault = td(); tdFault.textContent = it.fault||'';
+
+      const tdAction = td(); tdAction.className='stack';
+      const btnRep = document.createElement('button'); btnRep.className='btn small'; btnRep.style.background='var(--primary)'; btnRep.textContent='Repaired';
+      const btnNot = document.createElement('button'); btnNot.className='btn small red'; btnNot.textContent='Not repaired';
+      if(done){ btnRep.style.display='none'; btnNot.style.display='block'; } else { btnRep.style.display='block'; btnNot.style.display='none'; }
+      btnRep.addEventListener('click', ()=>{ entry(id).done=true; save(); tr.classList.add('repaired'); tr.classList.remove('not-repaired'); cb.checked=true; btnRep.style.display='none'; btnNot.style.display='block'; renderCounts(); snackbar(`Cage ${it.cage_no} repaired`); });
+      btnNot.addEventListener('click', ()=>{ entry(id).done=false; save(); tr.classList.remove('repaired'); tr.classList.add('not-repaired'); cb.checked=false; btnRep.style.display='block'; btnNot.style.display='none'; renderCounts(); snackbar(`Cage ${it.cage_no} not repaired`); });
+      tdAction.append(btnRep, btnNot);
+
+      const tdDone = td('center');
+      const cb = document.createElement('input'); cb.type='checkbox'; cb.checked = done; cb.setAttribute('aria-label', `Complete cage ${it.cage_no}`); cb.dataset.toggle='checkbox';
+      cb.addEventListener('change', ()=>{ entry(id).done = cb.checked; save(); tr.classList.toggle('repaired', cb.checked); tr.classList.toggle('not-repaired', !cb.checked); if(cb.checked){ btnRep.style.display='none'; btnNot.style.display='block'; } else { btnRep.style.display='block'; btnNot.style.display='none'; } renderCounts(); });
+      tdDone.appendChild(cb);
+
+      const tdNote = td(); const note = document.createElement('input'); note.className='note'; note.placeholder='Repair carried out…'; note.value = state.completion[id]?.note || '';
+      note.addEventListener('input', ()=>{ entry(id).note = note.value; save(); });
+      tdNote.appendChild(note);
+
+      tr.append(tdNo, tdStatus, tdFault, tdAction, tdDone, tdNote);
+      tbody.appendChild(tr);
+    }
+    renderCounts();
+  }
+
+  function renderCounts(){ const total=state.items.length; let done=0; for(const it of state.items){ if(entry(idOf(it)).done) done++; } const pct= total? Math.round(done/total*100):0; bar&&(bar.style.width=pct+'%'); countPill&&(countPill.textContent=`${done} / ${total} repaired`); totalPill&&(totalPill.textContent=`${total} cages`); }
+
+  function highlightMatches(){ const q=(quickFilterEl?.value||'').trim().toLowerCase(); for(const tr of tbody.querySelectorAll('tr')) tr.style.outline='none'; if(!q){ filteredPill&&(filteredPill.hidden=true); return; } let hits=0; for(const tr of tbody.querySelectorAll('tr')){ const text=tr.innerText.toLowerCase(); if(text.includes(q)){ tr.style.outline='2px solid var(--primary)'; tr.style.outlineOffset='-2px'; hits++; } } filteredPill&&(filteredPill.hidden=false, filteredPill.textContent= hits?`Highlighted ${hits} matches`:'No matches'); }
+
+  // Import / Export
+  function importFromFileList(fileList){ const f=fileList[0]; if(!f) return; snackbar('Reading file…'); const reader=new FileReader(); reader.onload=()=>{ importString(reader.result,{replace:false}); importCsvEl&&(importCsvEl.value=''); }; reader.readAsText(f); }
+
+  function importString(text,{replace}){
+    try{
+      if(text.charCodeAt(0)===0xFEFF) text=text.slice(1);
+      let det=parseDelimited(text);
+      // If header row looks empty or numeric, try to use the next non-empty row as header
+      if(!det.rows.length || (det.rows[0].every(v=> (v||'').toString().trim()==='') || det.rows[0].every(v=> /^\d+$/.test((v||'').toString().trim())))){
+        const lines=text.split(/\r?\n/).filter(l=>l.trim().length>0); if(lines.length>1){ const alt=lines.slice(1).join('\n'); det=parseDelimited(alt); }
+      }
+      showDebug(det, text); dbgPanel&&(dbgPanel.hidden=false);
+      const {rows, headerMap}=det;
+      let idx=normalizeIndexes(headerMap,["cage_no","sku","cage","cage#","cage_number","cage_nos"],["status"],["fault"],["completed"],["repair_carried_out","note"]);
+      if(idx.cage_no<0){ // try auto-detect numeric column
+        let bestCol=-1, bestScore=-1; const headerLen=(rows[0]||[]).length; for(let c=0;c<headerLen;c++){ let score=0; for(let i=1;i<Math.min(rows.length,200);i++){ const v=(rows[i]?.[c]||'').toString().trim(); const digits=(v.match(/\d+/g)||[]).join(''); if(digits.length){ score++; } } if(score>bestScore){ bestScore=score; bestCol=c; } } if(bestScore>0){ idx.cage_no=bestCol; }
+      }
+      const list=[], comp={};
+      for(let i=1;i<rows.length;i++){
+        const r=rows[i]; if(!r) continue; let raw=(r[idx.cage_no]||'').toString().trim(); let digits=(raw.match(/\d+/g)||[]).join(''); if(!/^\d+$/.test(raw)){ raw = digits && digits.length>=2 ? digits : ''; } if(!raw) continue; list.push({ cage_no:raw, status: idx.status>=0? (r[idx.status]||''):'', fault: idx.fault>=0? (r[idx.fault]||''):'' }); comp['c'+raw] = { done: idx.completed>=0 ? isTrue(r[idx.completed]) : false, note: (idx.repair_carried_out>=0? (r[idx.repair_carried_out]||'') : (idx.note>=0? (r[idx.note]||'') : '')) }; }
+      if(!list.length){ alert('No cages found to import. See Debug for preview.'); snackbar('No rows imported'); return; }
+      const existing=new Set(state.items.map(it=>'c'+String(it.cage_no))); let added=0; for(const it of list){ const id='c'+String(it.cage_no); if(existing.has(id)) continue; state.items.push(it); state.completion[id]= comp[id] || {done:false, note:''}; added++; }
+      save(); renderAll(); const wrap=document.querySelector('#tableWrap'); wrap&&wrap.scrollTo({top:wrap.scrollHeight,behavior:'smooth'}); snackbar(`Imported ${list.length} cages (added ${added}).`);
+    }catch(err){ alert('Import failed: '+err.message); console.error(err); }
+  }
+
+  function exportCsv(){ const rows=[]; rows.push(['timestamp','operator','job_id','location','cage_no','status','fault','completed','repair_carried_out']); const ts=new Date(state.meta.dateTime||Date.now()).toISOString(); for(const it of state.items){ const id=idOf(it); const e=entry(id); rows.push([ ts, state.meta.operator||'', state.meta.jobId||'', state.meta.location||'', it.cage_no, it.status||'', it.fault||'', e.done?'TRUE':'FALSE', (e.note||'').replace(/\n/g,' ') ]); } download(rows.map(r=> r.map(csvEscape).join(',')).join('\n'), `cage_repairs_${dateStamp()}.csv`, 'text/csv'); }
+
+  // Debug helpers
+  function showDebug(det,text){ dbgDelim&&(dbgDelim.textContent = det.delimiter==='\t'?'TAB':det.delimiter); dbgHeaders&&(dbgHeaders.textContent = JSON.stringify(Object.keys(det.headerMap))); dbgMap&&(dbgMap.textContent = JSON.stringify(det.headerMap)); const lines=text.split(/\r?\n/).slice(0,5).join('\n'); dbgPreview&&(dbgPreview.textContent = lines || 'No preview'); }
+  async function copyDebug(){ const payload={ delimiter: dbgDelim?.textContent, headers: dbgHeaders?.textContent, map: dbgMap?.textContent, preview: dbgPreview?.textContent, counts:{ total: state.items.length } }; try{ await navigator.clipboard.writeText(JSON.stringify(payload,null,2)); snackbar('Debug copied'); }catch(e){ snackbar('Copy failed'); } }
+
+  // Parsing
+  function parseDelimited(text){ const lines=text.split(/\r?\n/).filter(l=>l.trim().length>0); const cand=[',',';','\t','|']; let best=',', bestCount=-1; for(const d of cand){ const c=(lines[0]?.match(new RegExp(escapeRegex(d),'g'))||[]).length; if(c>bestCount){ best=d; bestCount=c; } } const rows=parseCSV(text,best); const header=(rows[0]||[]).map(h=> normalizeHeader(h)); const headerMap={}; header.forEach((h,i)=> headerMap[h]=i); return {rows,headerMap,delimiter:best}; }
+  function normalizeHeader(h){ return String(h||'').replace(/["\ufeff]/g,'').trim().toLowerCase().replace(/\s+/g,'_'); }
+  function normalizeIndexes(map, cageNos, status, fault, completed, note){ function firstOf(keys){ for(const k of keys){ if(map[k]!==undefined) return map[k]; } return -1; } return { cage_no:firstOf(cageNos.concat(['cage_nos','cage_no.','cage_number','id','no'])), status:firstOf(status), fault:firstOf(fault), completed:firstOf(completed), repair_carried_out:firstOf(note), note:firstOf(['note']) }; }
+  function parseCSV(text,delim){ const rows=[]; let row=[]; let cur=''; let inQ=false; let i=0; const d=delim||','; while(i<text.length){ const ch=text[i]; if(inQ){ if(ch==='"'){ if(text[i+1]==='"'){ cur+='"'; i++; } else { inQ=false; } } else { cur+=ch; } } else { if(ch==='"'){ inQ=true; } else if(ch===d){ row.push(cur); cur=''; } else if(ch==='\n' || ch==='\r'){ if(cur!=='' || row.length){ row.push(cur); rows.push(row); row=[]; cur=''; } } else { cur+=ch; } } i++; } if(cur!=='' || row.length){ row.push(cur); rows.push(row); } return rows.filter(r=> r.some(x=> (x??'').toString().trim()!=='')); }
+
+  // Utils
+  function idOf(it){ return 'c'+String(it.cage_no); }
+  function entry(id){ return state.completion[id] || (state.completion[id]={done:false, note:''}); }
+  function td(align){ const x=document.createElement('td'); if(align==='center') x.style.textAlign='center'; return x; }
+  function snackbar(msg){ const el=document.getElementById('snackbar'); if(!el) return; el.textContent=msg; el.classList.add('show'); setTimeout(()=> el.classList.remove('show'), 2500); }
+  function isTrue(v){ const t=String(v||'').trim().toLowerCase(); return t==='true'||t==='yes'||t==='1'||t==='y'; }
+  function toLocalDatetimeStr(d){ const p=n=>String(n).padStart(2,'0'); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; }
+  function csvEscape(val){ if(val==null) return ''; val=String(val); if(/[",\n]/.test(val)) return '"'+val.replace(/"/g,'""')+'"'; return val; }
+  function dateStamp(){ const d=new Date(); const p=n=>String(n).padStart(2,'0'); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`; }
+  function download(content,filename,type){ const blob=new Blob([content],{type}); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download=filename; a.click(); setTimeout(()=>URL.revokeObjectURL(url),1000); }
+  function escapeRegex(s){ return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'); }
+  function save(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(state)); }catch(e){} }
+  function load(){ try{ const raw=localStorage.getItem(LS_KEY); if(raw){ const obj=JSON.parse(raw); state=Object.assign(state,obj); } }catch(e){} }
+  function applyDensity(){ table.classList.remove('density-compact','density-comfortable'); const cls = state.ui.density==='compact'?'density-compact':'density-comfortable'; table.classList.add(cls); }
+})();
+
+  </script>
+</body>
+</html>
